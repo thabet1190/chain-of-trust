@@ -1,0 +1,33 @@
+name: Dependency Security
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate dependencies
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          allowed = {"requests==2.32.5"}
+
+          for line in Path("requirements.txt").read_text().splitlines():
+              line = line.strip()
+              if line and line not in allowed:
+                  raise SystemExit(f"BLOCKED: Unapproved dependency: {line}")
+
+          print("PASS: All dependencies approved")
+          PY
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run application
+        run: python app.py
